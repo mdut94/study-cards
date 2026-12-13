@@ -62,7 +62,7 @@ The websites below change their menus now and then, so a button might have a sli
    | `ACCESS_CODE` | Secret | a password you make up, e.g. `blue-tiger-42` |
    | `ALLOWED_ORIGIN` | Text | `https://YOUR-GITHUB-USERNAME.github.io` (no `/study-cards` at the end) |
 
-5. Copy the worker's address. It looks like `https://study-cards.YOUR-NAME.workers.dev`.
+5. Copy the worker's address. It looks like `https://study-cards.YOUR-NAME.workers.dev`, and put it in `DEFAULT_WORKER_URL` at the top of `js/ai.js`, so the app uses it without anyone typing it in.
 
 The access code stops strangers from using your worker and spending your API credit.
 
@@ -70,7 +70,8 @@ The access code stops strangers from using your worker and spending your API cre
 
 1. On the Android phone, open `https://YOUR-GITHUB-USERNAME.github.io/study-cards/` in **Chrome**.
 2. Tap **⋮ → Add to Home screen** (or **Install app**). It will then open like a normal app.
-3. In the app, tap the ⚙️ gear icon. Paste in the **worker address** and the **access code**, tap **Test**, and then tap **Save**.
+3. Send her the **setup link**: `https://YOUR-GITHUB-USERNAME.github.io/study-cards/?code=YOUR-ACCESS-CODE`. Opening it once saves the access code on her phone and then removes it from the address bar.
+   (Or: in the app, tap the ⚙️ gear icon, type the **access code**, tap **Test**, and then tap **Save**.)
 
 Done. Tap **Cards from notes** and try it with a page of notes.
 

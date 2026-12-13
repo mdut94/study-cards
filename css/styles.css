@@ -218,3 +218,10 @@ dialog.sheet h2 { margin: 0; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 [hidden] { display: none !important; }
+
+/* Settings: show-code checkbox and the Advanced section */
+label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: normal; }
+label.check input { width: auto; margin: 0; }
+details.advanced { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+details.advanced summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+details.advanced[open] summary { margin-bottom: 8px; }

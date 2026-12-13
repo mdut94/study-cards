@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { newCard, schedule, previews, counts, buildQueue, Rating } from './srs.js';
-import { generateCards, getSettings, saveSettings, isConfigured, testConnection } from './ai.js';
+import { generateCards, getSettings, saveSettings, isConfigured, testConnection, takeCodeFromLink, DEFAULT_WORKER_URL } from './ai.js';
 
 const app = document.getElementById('app');
 const DRAFT_KEY = 'study-cards-draft';
@@ -16,6 +16,7 @@ const go = (hash) => (location.hash = hash);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function toast(msg) {
+  document.querySelectorAll('.toast').forEach((t) => t.remove()); // one message at a time
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
@@ -125,7 +126,7 @@ async function viewHome() {
   app.innerHTML = `
     ${header('Study Cards', { right: `<a class="icon-btn" href="#/settings" aria-label="Settings">${icons.gear}</a>` })}
     <main>
-      ${!isConfigured() ? `<a class="notice" href="#/settings">⚙️ Finish setup: connect the card generator in Settings.</a>` : ''}
+      ${!isConfigured() ? `<a class="notice" href="#/settings">🔑 One-time setup: tap here to enter your access code.</a>` : ''}
       ${draft ? `<a class="notice info" href="#/draft">📝 You have ${plural(draft.cards.length, 'unsaved card')} waiting for review. Tap to continue.</a>` : ''}
       ${
         decks.length
@@ -483,14 +484,19 @@ async function viewSettings() {
     ${header('Settings', { back: '#/' })}
     <main>
       <section class="panel">
-        <h2>Card generator</h2>
-        <p class="muted small">Paste the address of your Cloudflare Worker and the access code (see the README).</p>
-        <label>Worker address<input id="url" inputmode="url" placeholder="https://study-cards.yourname.workers.dev" value="${esc(s.workerUrl)}"></label>
-        <label>Access code<input id="code" type="password" value="${esc(s.accessCode)}"></label>
+        <h2>Access code</h2>
+        <p class="muted small">You only need to do this once. Ask whoever set up the app for the code.</p>
+        <label>Access code<input id="code" type="password" autocomplete="off" value="${esc(s.accessCode)}"></label>
+        <label class="check"><input type="checkbox" id="show"> Show code</label>
         <div class="row">
           <button class="btn ghost grow" id="test">Test</button>
           <button class="btn primary grow" id="save">Save</button>
         </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label>Card generator address<input id="url" inputmode="url" placeholder="${esc(DEFAULT_WORKER_URL)}" value="${s.workerUrl === DEFAULT_WORKER_URL ? '' : esc(s.workerUrl)}"></label>
+          <p class="muted small">Leave this empty to use the built-in one.</p>
+        </details>
       </section>
       <section class="panel">
         <h2>Backup</h2>
@@ -503,7 +509,9 @@ async function viewSettings() {
     </main>`;
 
   const read = () => ({ workerUrl: $('#url').value, accessCode: $('#code').value });
+  $('#show').onchange = (e) => ($('#code').type = e.target.checked ? 'text' : 'password');
   $('#save').onclick = () => {
+    if (!read().accessCode.trim()) return toast('Enter the access code first.');
     saveSettings(read());
     toast('Saved');
     go('#/');
@@ -555,7 +563,9 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
+const fromSetupLink = takeCodeFromLink();
 route();
+if (fromSetupLink) toast('✅ All set! You can start making cards.');
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 navigator.storage?.persist?.(); // ask the phone not to clear the cards when space is low

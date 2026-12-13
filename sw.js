@@ -1,6 +1,6 @@
 // Service worker: lets the app open without internet.
 // When you change the app, bump VERSION so phones pick up the new files.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `study-cards-${VERSION}`;
 const FILES = [
   './',

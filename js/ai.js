@@ -5,19 +5,43 @@ const SETTINGS_KEY = 'study-cards-settings';
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2000; // pixels; big phone photos are shrunk before upload
 
+// The card generator's address is built in, so nobody has to type it.
+// (It can still be changed under Settings → Advanced, e.g. if you move the worker.)
+export const DEFAULT_WORKER_URL = 'https://study-cards.thanjekwayomduduzi.workers.dev';
+
+const clean = (url) => String(url || '').trim().replace(/\/+$/, '');
+
 export function getSettings() {
+  let saved = {};
   try {
-    return { workerUrl: '', accessCode: '', ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
-  } catch {
-    return { workerUrl: '', accessCode: '' };
-  }
+    saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+  } catch {}
+  return { workerUrl: clean(saved.workerUrl) || DEFAULT_WORKER_URL, accessCode: saved.accessCode || '' };
 }
 
 export function saveSettings(s) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ workerUrl: s.workerUrl.trim().replace(/\/+$/, ''), accessCode: s.accessCode.trim() }));
+  const url = clean(s.workerUrl);
+  localStorage.setItem(
+    SETTINGS_KEY,
+    // Only store the address if it differs from the built-in one, so future updates to the default still apply.
+    JSON.stringify({ workerUrl: url && url !== DEFAULT_WORKER_URL ? url : '', accessCode: String(s.accessCode || '').trim() })
+  );
 }
 
-export const isConfigured = () => !!getSettings().workerUrl;
+export const isConfigured = () => !!getSettings().accessCode;
+
+// Setup link: opening https://…/study-cards/?code=XXXX saves the access code once,
+// then removes it from the address bar so it isn't left in history or bookmarks.
+export function takeCodeFromLink() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (!code) return false;
+  saveSettings({ ...getSettings(), accessCode: code });
+  params.delete('code');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+  return true;
+}
 
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -53,7 +77,7 @@ export async function fileToPart(file) {
 // detail: 'fewer' | 'normal' | 'more'
 export async function generateCards({ files, detail = 'normal', focus = '' }) {
   const { workerUrl, accessCode } = getSettings();
-  if (!workerUrl) throw new Error('The card generator is not set up yet. Open Settings first.');
+  if (!accessCode) throw new Error('Enter your access code in Settings first.');
 
   const parts = [];
   for (const f of files) parts.push(await fileToPart(f));
@@ -78,7 +102,7 @@ export async function generateCards({ files, detail = 'normal', focus = '' }) {
 }
 
 export async function testConnection(workerUrl, accessCode) {
-  const res = await fetch(`${workerUrl.trim().replace(/\/+$/, '')}/check`, { headers: { 'x-access-code': accessCode.trim() } });
+  const res = await fetch(`${clean(workerUrl) || DEFAULT_WORKER_URL}/check`, { headers: { 'x-access-code': String(accessCode).trim() } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
   return true;
